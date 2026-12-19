@@ -62,5 +62,5 @@ async function MyRidesContent() {
     createdAt: row.created_at,
   }));
 
-  return <MyRides bookings={bookings} />;
+  return <MyRides initialBookings={bookings} initialError={error ? "Unable to load your ride bookings right now." : ""} />;
 }

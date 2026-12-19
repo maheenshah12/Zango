@@ -2,6 +2,8 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export type RideBookingRecord = {
   id: string;
@@ -28,9 +30,66 @@ function mapStatusLabel(status: string): "Upcoming" | "Completed" | "Cancelled" 
   return "Upcoming";
 }
 
-export function MyRides({ bookings }: { bookings: RideBookingRecord[] }) {
+export function MyRides({
+  initialBookings,
+  initialError = "",
+}: {
+  initialBookings: RideBookingRecord[];
+  initialError?: string;
+}) {
   const reduceMotion = useReducedMotion();
+  const [bookings, setBookings] = useState<RideBookingRecord[]>(initialBookings);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(initialError);
   const sections = ["Upcoming", "Completed", "Cancelled"] as const;
+
+  useEffect(() => {
+    let active = true;
+
+    async function refreshBookings() {
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) return;
+
+      setLoading(true);
+      try {
+        const { data: authData } = await supabase.auth.getUser();
+        if (!authData.user || !active) return;
+
+        const { data: rows, error: fetchError } = await supabase
+          .from("ride_bookings")
+          .select("id, pickup, destination, ride_type, estimated_fare, status, created_at")
+          .eq("user_id", authData.user.id)
+          .order("created_at", { ascending: false });
+
+        if (!active) return;
+        if (fetchError) {
+          console.error("Unable to refresh ride bookings:", fetchError.message);
+          setError("Unable to load your ride bookings right now.");
+          return;
+        }
+
+        setError("");
+        setBookings(
+          (rows ?? []).map((row) => ({
+            id: row.id,
+            pickup: row.pickup,
+            destination: row.destination,
+            rideType: row.ride_type,
+            estimatedFare: row.estimated_fare,
+            status: row.status,
+            createdAt: row.created_at,
+          })),
+        );
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    refreshBookings();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const rides = bookings.map((booking) => ({
     id: booking.id.slice(0, 8).toUpperCase(),
@@ -54,7 +113,19 @@ export function MyRides({ bookings }: { bookings: RideBookingRecord[] }) {
         <h1 className="text-[clamp(3.5rem,9vw,7.5rem)] font-black uppercase leading-[0.82]">MY RIDES.</h1>
       </motion.header>
 
-      {rides.length === 0 ? (
+      {error ? (
+        <section role="alert" className="border-[3px] border-ink bg-orange p-6 text-white shadow-[7px_7px_0_#171717] sm:p-8">
+          <p className="text-xs font-black uppercase tracking-[0.16em]">Bookings unavailable</p>
+          <h2 className="mt-3 text-3xl font-black uppercase">{error}</h2>
+          <p className="mt-3 text-sm font-bold leading-6">
+            Check your connection or database setup and refresh the page.
+          </p>
+        </section>
+      ) : loading && rides.length === 0 ? (
+        <section role="status" className="border-[3px] border-ink bg-white p-6 font-black shadow-[7px_7px_0_#171717]">
+          Loading your rides...
+        </section>
+      ) : rides.length === 0 ? (
         <section className="border-[3px] border-ink bg-white p-6 shadow-[7px_7px_0_#171717] sm:p-8">
           <p className="text-xs font-black uppercase tracking-[0.16em] text-orange">No rides yet</p>
           <h2 className="mt-3 text-3xl font-black uppercase">You have no saved bookings.</h2>
