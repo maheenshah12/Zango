@@ -15,3 +15,28 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+# Zango Project Rules
+
+## Product Goal
+
+- Keep Zango simple and focused on its main purpose: shared rides.
+- Build only essential features required for a working buildathon prototype.
+- Always prioritize a working, polished MVP over unnecessary complexity.
+
+## Engineering Principles
+
+- Avoid unnecessary dependencies, abstractions, folders, and complex architecture.
+- Use reusable components only where genuinely useful.
+- Work in small phases and explain changes before moving to the next phase.
+- Do not add features without discussing them first.
+
+## Visual and Interaction Guidelines
+
+- Follow the approved cream, yellow, orange, and black visual identity.
+- Keep the interface responsive and accessible.
+- Use smooth, purposeful animations without hurting performance.
+
+## Demo and Prototype Behavior
+
+- Never implement fake functionality without clearly identifying it as demo functionality.
